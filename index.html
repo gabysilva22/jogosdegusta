@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Eternal Diner — Jogo de Comidas (HTML único)</title>
+  <meta name="description" content="Jogo single-file: gerencie um restaurante/diner, colete ingredientes, crie receitas procedurais e preserve seu progresso para sempre." />
+  <style>
+    :root{--bg:#111827;--panel:#0b1220;--accent:#f59e0b;--muted:#94a3b8;--glass:rgba(255,255,255,0.03)}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:linear-gradient(180deg,#071021,#051018);color:#f8fafc}
+    .wrap{max-width:1000px;margin:20px auto;padding:18px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);box-shadow:0 10px 40px rgba(2,6,23,0.7)}
+    header{display:flex;align-items:center;gap:12px}
+    h1{margin:0;font-size:1.3rem}
+    .actions{margin-left:auto;display:flex;gap:8px}
+    button{background:var(--glass);border:1px solid rgba(255,255,255,0.04);color:inherit;padding:8px 10px;border-radius:8px;cursor:pointer}
+    main{display:grid;grid-template-columns:1fr 320px;gap:16px;margin-top:16px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+    .kitchen{height:520px;padding:10px;display:flex;flex-direction:column;gap:12px}
+    .panels{display:flex;gap:12px}
+    .inventory{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .item{background:rgba(255,255,255,0.02);padding:8px;border-radius:8px;text-align:center;font-size:13px}
+    .cookarea{flex:1;display:flex;flex-direction:column;gap:8px}
+    .recipes{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto}
+    .recipe{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:rgba(0,0,0,0.12)}
+    .log{height:140px;overflow:auto;padding:8px;background:rgba(0,0,0,0.12);border-radius:8px}
+    footer{margin-top:12px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between}
+    input[type=range]{width:100%}
+    .badge{background:rgba(0,0,0,0.2);padding:6px 8px;border-radius:999px;font-weight:600}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 24 24' fill='none' stroke='%23f59e0b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3 3h18v4H3z'></path><path d='M6 11h12v10H6z'></path><path d='M8 7v4'></path></svg>" alt="logo"/>
+      <h1>Eternal Diner — Jogo de Comidas (HTML único)</h1>
+      <div class="actions">
+        <button id="btn-save">Salvar</button>
+        <button id="btn-export">Exportar</button>
+        <button id="btn-import">Importar</button>
+        <button id="btn-reset">Reset</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card kitchen">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="color:var(--muted);font-size:13px">Restaurante Procedural</div>
+            <strong id="dinerday">Dia 0 • Cliente: 0</strong>
+          </div>
+          <div class="badge" id="diner-seed">seed: --</div>
+        </div>
+
+        <div class="panels">
+          <div style="flex:1">
+            <div class="card" style="margin-bottom:8px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div class="muted">Inventário</div>
+                <div class="muted small">Use ingredientes para criar receitas</div>
+              </div>
+              <div class="inventory" id="inventory"></div>
+            </div>
+
+            <div class="card" style="margin-top:8px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div class="muted">Receitas Disponíveis</div>
+                <div class="muted small">Clique em Cozinhar</div>
+              </div>
+              <div class="recipes" id="recipes"></div>
+            </div>
+          </div>
+
+          <div style="width:300px">
+            <div class="card">
+              <div class="muted">Status do Restaurante</div>
+              <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+                <div>Reputação: <strong id="stat-rep">0</strong></div>
+                <div>Caixa: <strong id="stat-money">$0</strong></div>
+                <div>Clientes atendidos: <strong id="stat-served">0</strong></div>
+                <div>Temperatura da cozinha: <input type="range" id="temp" min="15" max="40" value="25"></div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:12px">
+              <div class="muted">Backup & Import</div>
+              <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+                <button id="btn-export-quick">Gerar Código de Backup</button>
+                <textarea id="import-area" placeholder="Cole backup aqui" style="height:80px;background:transparent;color:inherit;border:1px dashed rgba(255,255,255,0.04);border-radius:8px;padding:8px"></textarea>
+                <div style="display:flex;gap:8px"><button id="btn-do-import">Importar</button><button id="btn-show-seed">Mostrar Seed</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:8px">
+          <div style="flex:1" class="card">
+            <div class="muted">Log</div>
+            <div class="log" id="log"></div>
+          </div>
+          <div style="width:220px" class="card">
+            <div class="muted">Ações Rápidas</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+              <button id="btn-gather">Coletar Ingredientes</button>
+              <button id="btn-next">Atender Próximo Cliente (Passar Dia)</button>
+              <button id="btn-randomize">Regenerar Receitas (seed)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <div class="muted">Como funciona</div>
+          <ol style="margin-top:8px;color:var(--muted);font-size:13px">
+            <li>Escolha uma <strong>seed</strong> ao iniciar para um mundo permanente.</li>
+            <li>Coleta ingredientes, veja receitas procedurais e cozinhe.</li>
+            <li>Gere backups com Exportar — salve em vários lugares para durar anos.</li>
+            <li>O jogo é offline e single-file; guarde o HTML e seus backups.</li>
+          </ol>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="muted">Sobre</div>
+          <div style="margin-top:8px;color:var(--muted);font-size:13px">
+            Projeto autocontido: HTML + CSS + JS. Ideal para experimentar mecânicas de receita, sazonalidade e progressão de longo prazo.
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <div class="muted small">Dica: mantenha backups em 2 locais diferentes. Seed garante que você regenere o mesmo mundo.</div>
+      <div class="muted small">Build: single-html • 2025</div>
+    </footer>
+  </div>
+
+<script>
+/* Eternal Diner — single-file food game
+   - persistência: localStorage + export/import
+   - mundo procedural por seed: gera ingredientes, receitas, clientes
+   - mecânicas simples para durar anos: reputação, caixa, clientes
+*/
+
+const STORAGE_KEY = 'eternal-diner-save-v1';
+const SLOTS = 12; // tipos de ingredientes mostrados
+
+function hashCode(str){ let h=2166136261; for(let i=0;i<str.length;i++){h=(h^str.charCodeAt(i))*16777619;} return Math.abs(h) }
+function randFactory(seed){ let s = typeof seed === 'number' ? seed : hashCode(String(seed)); return ()=>{ s = (s * 1664525 + 1013904223) >>> 0; return s / 0x100000000 } }
+function nowDay(){ return Math.floor(Date.now()/86400000) }
+
+function defaultState(seed){ const r = randFactory(seed);
+  const ingredients = [];
+  const types = ['Carne','Peixe','Verdura','Fruta','Grão','Laticínio','Especiaria','Doce','Pão','Erva','Molho','Ovo'];
+  for(let i=0;i<SLOTS;i++){ const t = types[i%types.length]; ingredients.push({id:i, name: t + ' ' + (Math.floor(r()*100)), qty: Math.floor(r()*3)+1, rarity: Math.floor(r()*3) }) }
+  // gerar receitas procedurais
+  const recipes = [];
+  const REC_COUNT = 8;
+  for(let i=0;i<REC_COUNT;i++){
+    const need = []; const want = Math.floor(2 + r()*3);
+    for(let j=0;j<want;j++){ need.push(ingredients[Math.floor(r()*ingredients.length)].id) }
+    recipes.push({id:i, name: 'Prato ' + (i+1) + '-' + Math.floor(r()*1000), ingredients: need, price: 5 + Math.floor(r()*20), complexity: Math.floor(r()*3) })
+  }
+  return {seed:String(seed), created:Date.now(), day:0, ingredients, recipes, money:50, rep:0, served:0, clients:0}
+}
+
+function saveState(s){ localStorage.setItem(STORAGE_KEY, JSON.stringify(s)) }
+function loadState(){ const raw = localStorage.getItem(STORAGE_KEY); if(!raw) return null; try{return JSON.parse(raw)}catch(e){return null} }
+function exportSave(s){ return btoa(unescape(encodeURIComponent(JSON.stringify(s)))) }
+function importSave(str){ try{ return JSON.parse(decodeURIComponent(escape(atob(str)))) }catch(e){return null} }
+
+// UI refs
+const invEl = document.getElementById('inventory');
+const recipesEl = document.getElementById('recipes');
+const logEl = document.getElementById('log');
+const statRep = document.getElementById('stat-rep');
+const statMoney = document.getElementById('stat-money');
+const statServed = document.getElementById('stat-served');
+const dinerDay = document.getElementById('dinerday');
+const seedBadge = document.getElementById('diner-seed');
+const tempEl = document.getElementById('temp');
+
+let state = loadState();
+if(!state){ const seed = prompt('Digite uma seed para o seu Diner (ou deixe em branco para aleatório):') || String(Math.floor(Math.random()*1e9)); state = defaultState(seed); log('Diner criado com seed: ' + state.seed); saveState(state); }
+
+function render(){
+  invEl.innerHTML = ''; state.ingredients.forEach(it=>{ const d=document.createElement('div'); d.className='item'; d.innerHTML = `<strong>${it.name}</strong><div>Qtd: ${it.qty}</div><div class="muted">Raridade: ${it.rarity}</div>`; invEl.appendChild(d); });
+  recipesEl.innerHTML = '';
+  state.recipes.forEach(r=>{ const el=document.createElement('div'); el.className='recipe'; el.innerHTML = `<div><strong>${r.name}</strong><div class="muted">Ingredientes: ${r.ingredients.map(i=>state.ingredients.find(x=>x.id===i)?.name||'?' ).join(', ')}</div></div><div><button data-id='${r.id}' class='cookbtn'>Cozinhar ($${r.price})</button></div>`; recipesEl.appendChild(el); });
+  statRep.textContent = state.rep; statMoney.textContent = '$' + state.money; statServed.textContent = state.served; dinerDay.textContent = 'Dia ' + state.day + ' • Clientes: ' + state.clients; seedBadge.textContent = 'seed: ' + state.seed;
+  // attach cook buttons
+  document.querySelectorAll('.cookbtn').forEach(b=>b.addEventListener('click',()=>cookRecipe(Number(b.dataset.id))));
+}
+
+function log(msg){ const t=new Date().toLocaleString(); logEl.innerHTML = `<div>[${t}] ${msg}</div>` + logEl.innerHTML }
+
+function hasIngredients(recipe){ const need = {}; recipe.ingredients.forEach(i=>need[i]= (need[i]||0)+1 );
+  for(const id in need){ const it = state.ingredients.find(x=>x.id==id); if(!it || it.qty < need[id]) return false }
+  return true
+}
+
+function consumeIngredients(recipe){ const need = {}; recipe.ingredients.forEach(i=>need[i]= (need[i]||0)+1 );
+  for(const id in need){ const it = state.ingredients.find(x=>x.id==id); if(it) it.qty -= need[id] }
+}
+
+function cookRecipe(id){ const r = state.recipes.find(x=>x.id===id); if(!r) return; if(!hasIngredients(r)){ log('Faltam ingredientes para ' + r.name); return }
+  // sucesso depende de complexidade e temperatura
+  const temp = Number(tempEl.value); const chance = 0.85 - (r.complexity*0.12) + ((temp-25)/100);
+  consumeIngredients(r);
+  if(Math.random() < chance){ state.money += r.price; state.rep += 1; state.served += 1; log('Cozinhou com sucesso: ' + r.name + ' +$' + r.price); } else { state.rep -= 1; log('Cozinha falhou: ' + r.name + ' — cliente insatisfeito'); }
+  saveState(state); render(); }
+
+// coletar ingredientes (random)
+document.getElementById('btn-gather').addEventListener('click', ()=>{
+  const r = randFactory(state.seed + '-' + Date.now());
+  const idx = Math.floor(r()*state.ingredients.length);
+  const found = state.ingredients[idx]; const qty = 1 + Math.floor(r()*3);
+  found.qty += qty; log('Coletou ' + qty + ' de ' + found.name); saveState(state); render();
+});
+
+// passar dia / atender cliente
+document.getElementById('btn-next').addEventListener('click', ()=>{
+  state.day += 1; state.clients = Math.floor(1 + Math.random()*4);
+  // cada cliente pede uma receita aleatória
+  for(let i=0;i<state.clients;i++){
+    const r = state.recipes[Math.floor(Math.random()*state.recipes.length)];
+    // tentativa automática: tenta cozinhar se tiver ingredientes
+    if(hasIngredients(r)){
+      consumeIngredients(r);
+      const success = Math.random() < 0.8 - r.complexity*0.1;
+      if(success){ state.money += r.price; state.rep += 1; state.served += 1; log('Atendeu cliente com ' + r.name + ' +$' + r.price); }
+      else { state.rep -= 1; log('Falha ao atender com ' + r.name); }
+    } else { log('Cliente saiu — faltou ingredientes para ' + r.name); state.rep -= 0.2 }
+  }
+  // chance de nova receita aparecer
+  if(Math.random() < 0.15){ const rgen = randFactory(state.seed + state.day); const ingCount = 2 + Math.floor(rgen()*3); const ing = []; for(let j=0;j<ingCount;j++) ing.push(state.ingredients[Math.floor(rgen()*state.ingredients.length)].id);
+    const nr = {id: state.recipes.length, name: 'Especial ' + Math.floor(rgen()*10000), ingredients: ing, price: 8 + Math.floor(rgen()*25), complexity: Math.floor(rgen()*4)}; state.recipes.push(nr); log('Nova receita disponível: ' + nr.name); }
+  saveState(state); render();
+});
+
+// regenerate recipes via new seed
+document.getElementById('btn-randomize').addEventListener('click', ()=>{
+  const s = prompt('Nova seed (ou cancele para aleatório):'); const seed = s || String(Math.floor(Math.random()*1e9)); state = defaultState(seed); log('Receitas e ingredientes regenerados com seed: ' + state.seed); saveState(state); render();
+});
+
+// save/export/import/reset
+document.getElementById('btn-save').addEventListener('click', ()=>{ saveState(state); log('Jogo salvo localmente.') });
+document.getElementById('btn-export').addEventListener('click', ()=>{ const code=exportSave(state); navigator.clipboard?.writeText(code).then(()=>log('Backup copiado para área de transferência.'), ()=>log('Falha ao copiar — use "Gerar Código de Backup".')) });
+document.getElementById('btn-export-quick').addEventListener('click', ()=>{ const code=exportSave(state); document.getElementById('import-area').value = code; log('Código de backup gerado no campo.') });
+document.getElementById('btn-import').addEventListener('click', ()=>{ document.getElementById('import-area').focus(); log('Cole o backup e clique em Importar.') });
+document.getElementById('btn-do-import').addEventListener('click', ()=>{
+  const txt = document.getElementById('import-area').value.trim(); if(!txt){ log('Nenhum backup fornecido.'); return }
+  const s = importSave(txt); if(!s){ log('Backup inválido.'); return }
+  state = s; saveState(state); render(); log('Backup importado.');
+});
+document.getElementById('btn-show-seed').addEventListener('click', ()=>{ alert('Seed:\n' + state.seed) });
+document.getElementById('btn-reset').addEventListener('click', ()=>{ if(confirm('Resetar jogo? Isso apaga o save local.')){ localStorage.removeItem(STORAGE_KEY); location.reload() } });
+
+// startup render and autosave
+render(); setInterval(()=>saveState(state),30000);
+
+// lightweight service worker to allow offline
+if('serviceWorker' in navigator){ const swCode = `self.addEventListener('install', e=>{ self.skipWaiting(); }); self.addEventListener('activate', e=>{ clients.claim(); }); self.addEventListener('fetch', e=>{ e.respondWith(fetch(e.request).catch(()=>caches.match(e.request))) });`;
+  const blob = new Blob([swCode],{type:'text/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).then(()=>console.log('ServiceWorker registrado')).catch(()=>console.log('SW falhou'));
+}
+
+</script>
+</body>
+</html>
